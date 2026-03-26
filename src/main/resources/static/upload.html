@@ -3,254 +3,85 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Local RAG — Upload</title>
-  <style>
-    :root {
-      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3248;
-      --accent: #6c63ff; --accent-hover: #5a52e0; --text: #e2e6f0; --text-muted: #8890aa;
-      --success: #4caf7d; --danger: #e05c5c; --radius: 8px; --font: 'Segoe UI', system-ui, sans-serif;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
-    nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; gap: 24px; height: 52px; }
-    nav a { color: var(--text-muted); text-decoration: none; font-size: 14px; padding: 4px 0; border-bottom: 2px solid transparent; }
-    nav a:hover, nav a.active { color: var(--text); border-color: var(--accent); }
-    nav .logo { color: var(--accent); font-weight: 700; font-size: 16px; margin-right: 12px; }
-    .container { max-width: 960px; margin: 0 auto; padding: 24px; }
-    h2 { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
-    h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; color: var(--text-muted); }
-    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
-    .field { margin-bottom: 14px; }
-    label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
-    select, input[type=text], input[type=number] {
-      width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text);
-      border-radius: var(--radius); padding: 8px 10px; font-size: 14px; font-family: var(--font);
-    }
-    select:focus, input:focus { outline: none; border-color: var(--accent); }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
-    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border: none; border-radius: var(--radius); cursor: pointer; font-size: 14px; font-weight: 500; transition: background 0.15s; }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
-    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .drop-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 32px; text-align: center; cursor: pointer; transition: border-color 0.15s; }
-    .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); }
-    .drop-zone p { color: var(--text-muted); font-size: 14px; }
-    .drop-zone .hint { font-size: 12px; margin-top: 6px; color: var(--text-muted); }
-    #fileInput { display: none; }
-    .file-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .file-table th { text-align: left; padding: 8px; font-size: 11px; color: var(--text-muted); text-transform: uppercase; border-bottom: 1px solid var(--border); }
-    .file-table td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    .file-table input, .file-table select { padding: 5px 8px; font-size: 13px; }
-    .status { font-size: 13px; padding: 10px 0; }
-    .status.error { color: var(--danger); }
-    .status.ok { color: var(--success); }
-    .preview-box { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; white-space: pre-wrap; font-size: 13px; line-height: 1.6; max-height: 400px; overflow-y: auto; margin-top: 12px; }
-    .radio-group { display: flex; gap: 16px; align-items: center; }
-    .radio-group label { text-transform: none; font-size: 14px; color: var(--text); display: flex; align-items: center; gap: 6px; cursor: pointer; }
-    .radio-group input[type=radio] { accent-color: var(--accent); }
-  </style>
+  <title>Local RAG – Upload</title>
+  <link rel="stylesheet" href="/css/style.css"/>
 </head>
 <body>
-<nav>
-  <span class="logo">LocalRAG</span>
-  <a href="/">Query</a>
-  <a href="/upload" class="active">Upload</a>
-  <a href="/manage">Manage DBs</a>
-  <a href="/prompts">Prompts</a>
-</nav>
-<div class="container">
-  <h2>Upload Documents</h2>
+  <header class="app-bar">
+    <h1>Upload Document</h1>
+  </header>
 
-  <div class="panel">
-    <h3>Database Configuration</h3>
-    <div class="row3">
-      <div class="field">
-        <label>DB Name</label>
-        <input type="text" id="dbName" placeholder="my-knowledge-base"/>
-      </div>
-      <div class="field">
-        <label>Embeddings Engine</label>
-        <select id="engine" onchange="loadModels()">
-          <option value="HuggingFaceEmbeddings">HuggingFace</option>
-          <option value="OllamaEmbeddings">Ollama</option>
-          <option value="OpenAIEmbeddings">OpenAI</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Embeddings Model</label>
-        <select id="model"></select>
-      </div>
-    </div>
-    <div class="field">
-      <label>Retriever Mode</label>
-      <div class="radio-group">
-        <label><input type="radio" name="mode" value="Simple" checked> Simple (dense)</label>
-        <label><input type="radio" name="mode" value="Hybrid"> Hybrid (BM25 + dense)</label>
-      </div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <h3>Files</h3>
-    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
-      <p>Drop files here or click to browse</p>
-      <p class="hint">Supports .txt, .md, .csv and other text files</p>
-      <input type="file" id="fileInput" multiple accept=".txt,.md,.csv,.json,.xml,.html,.rst" onchange="handleFiles(this.files)"/>
+  <main class="container">
+    <div class="top-bar">
+      <a class="md-btn field-row" href="/">⬅ Back</a>
     </div>
 
-    <div id="fileTableWrap" style="margin-top:14px; display:none;">
-      <table class="file-table">
-        <thead>
-          <tr>
-            <th>File</th>
-            <th>Document Name</th>
-            <th>Chunker</th>
-            <th>Chunk Size</th>
-          </tr>
-        </thead>
-        <tbody id="fileRows"></tbody>
-      </table>
-    </div>
-  </div>
+    <section class="card">
+      <h2>Selected Documents</h2>
+      <div class="field-row">
+        <label for="file">Files</label>
+        <button id="fileChooser" class="md-btn">Choose files</button>
+        <input type="file" id="file" class="file-input" accept=".txt,.md,.pdf" multiple/>
+      </div>
 
-  <div class="btn-row">
-    <button class="btn btn-secondary" onclick="previewChunks()" id="btnPreview">Preview Chunks</button>
-    <button class="btn btn-primary" onclick="uploadFiles()" id="btnUpload">Upload & Create DB</button>
-  </div>
-  <div id="status" class="status"></div>
-  <div id="previewBox" class="preview-box" style="display:none;"></div>
-</div>
+      <ul id="fileList" class="files-list"></ul>
+    </section>
 
-<script>
-let chunkers = ['Recursive', 'Article split', 'Numbering split'];
-let selectedFiles = [];
+    <section class="card">
+      <h2>Embeddings Engine</h2>
+      <div class="grid-3">
+        <div class="field-col">
+          <label for="mode">Mode</label>
+          <select id="mode">
+            <option value="Simple" selected>Simple</option>
+            <option value="Hybrid">Hybrid</option>
+          </select>
+        </div>
+        <div class="field-col">
+          <label for="engine">Embeddings Engine</label>
+          <select id="engine">
+            <option value="HuggingFaceEmbeddings" selected>HuggingFaceEmbeddings</option>
+            <option value="OllamaEmbeddings">OllamaEmbeddings</option>
+            <option value="OpenAIEmbeddings">OpenAIEmbeddings</option>
+            <option value="TokenizedHuggingFaceEmbeddings" selected>Tokenized HuggingFaceEmbeddings</option>
+            <option value="TokenizedOllamaEmbeddings">Tokenized OllamaEmbeddings</option>
+            <option value="TokenizedOpenAIEmbeddings">Tokenized OpenAIEmbeddings</option>
+          </select>
+        </div>
+        <div class="field-col">
+          <label for="model">Embeddings Model</label>
+          <select id="model"></select>
+        </div>
+      </div>
+    </section>
 
-async function loadModels() {
-  const engine = document.getElementById('engine').value;
-  const res = await fetch('/api/models?engine=' + encodeURIComponent(engine));
-  const models = await res.json();
-  const sel = document.getElementById('model');
-  sel.innerHTML = models.map(m => `<option value="${m}">${m}</option>`).join('');
-}
+    <section class="card">
+      <h2>Vector Store</h2>
+      <div class="file-item db-row">
+        <div class="field-row db-input-row">
+            <label for="dbName">DB Name</label>
+            <input type="text" id="dbName" placeholder="Defaults to filename"/>
+        </div>
+        <button id="uploadBtn" class="md-btn field-row">Create Vector DB</button>
+      </div>
 
-async function loadChunkers() {
-  try {
-    const res = await fetch('/api/chunkers');
-    chunkers = await res.json();
-  } catch(e) {}
-}
+      <div id="uploadStatus" class="status"></div>
+    </section>
 
-function handleFiles(files) {
-  selectedFiles = Array.from(files);
-  renderFileRows();
-}
+    <section class="card">
+      <div class="file-item">
+          <h2>Chunks</h2>
+          <button id="previewBtn" class="md-btn field-row">Preview chunks</button>
+      </div>
+      <div id="chunksStatus" class="status"></div>
+      <pre id="chunksPreview"></pre>
+    </section>
+  </main>
 
-function renderFileRows() {
-  const wrap = document.getElementById('fileTableWrap');
-  const tbody = document.getElementById('fileRows');
-  if (!selectedFiles.length) { wrap.style.display = 'none'; return; }
-  wrap.style.display = '';
-  tbody.innerHTML = selectedFiles.map((f, i) => `
-    <tr>
-      <td style="color:var(--text-muted);">${f.name}</td>
-      <td><input type="text" id="docName_${i}" value="${f.name.replace(/\.[^.]+$/,'')}"/></td>
-      <td>
-        <select id="chunker_${i}">
-          ${chunkers.map(c => `<option value="${c}">${c}</option>`).join('')}
-        </select>
-      </td>
-      <td><input type="number" id="chunkSize_${i}" value="1000" min="100" max="10000" style="width:90px;"/></td>
-    </tr>
-  `).join('');
-}
+  <footer class="footer">
+    <span>Made with Flask + LangChain + Chroma</span>
+  </footer>
 
-function getFilesInfo() {
-  return selectedFiles.map((f, i) => ({
-    fileName: f.name,
-    documentName: document.getElementById('docName_' + i)?.value || f.name,
-    chunker: document.getElementById('chunker_' + i)?.value || 'Recursive',
-    chunkSize: document.getElementById('chunkSize_' + i)?.value || '1000'
-  }));
-}
-
-function setStatus(msg, type = '') {
-  const el = document.getElementById('status');
-  el.textContent = msg;
-  el.className = 'status' + (type ? ' ' + type : '');
-}
-
-async function previewChunks() {
-  if (!selectedFiles.length) return setStatus('No files selected.', 'error');
-  setStatus('Generating preview...');
-  document.getElementById('btnPreview').disabled = true;
-  try {
-    const fd = new FormData();
-    selectedFiles.forEach(f => fd.append('files', f));
-    fd.append('filesInfo', JSON.stringify(getFilesInfo()));
-    const res = await fetch('/api/preview_chunks', { method: 'POST', body: fd });
-    const data = await res.json();
-    if (data.ok) {
-      const box = document.getElementById('previewBox');
-      box.textContent = data.chunks;
-      box.style.display = '';
-      setStatus('Preview ready.');
-    } else {
-      setStatus('Error: ' + data.error, 'error');
-    }
-  } catch(e) {
-    setStatus('Error: ' + e.message, 'error');
-  } finally {
-    document.getElementById('btnPreview').disabled = false;
-  }
-}
-
-async function uploadFiles() {
-  if (!selectedFiles.length) return setStatus('No files selected.', 'error');
-  const dbName = document.getElementById('dbName').value.trim();
-  if (!dbName) return setStatus('Please enter a DB name.', 'error');
-  const engine = document.getElementById('engine').value;
-  const model = document.getElementById('model').value;
-  const mode = document.querySelector('input[name=mode]:checked').value;
-  setStatus('Uploading and processing...');
-  document.getElementById('btnUpload').disabled = true;
-  try {
-    const fd = new FormData();
-    selectedFiles.forEach(f => fd.append('files', f));
-    fd.append('filesInfo', JSON.stringify(getFilesInfo()));
-    fd.append('dbName', dbName);
-    fd.append('engine', engine);
-    fd.append('model', model);
-    fd.append('mode', mode);
-    const res = await fetch('/api/upload', { method: 'POST', body: fd });
-    const data = await res.json();
-    if (data.ok) {
-      setStatus('DB "' + data.dbName + '" created successfully!', 'ok');
-    } else {
-      setStatus('Error: ' + data.error, 'error');
-    }
-  } catch(e) {
-    setStatus('Error: ' + e.message, 'error');
-  } finally {
-    document.getElementById('btnUpload').disabled = false;
-  }
-}
-
-// Drag and drop
-const dz = document.getElementById('dropZone');
-dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
-dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
-dz.addEventListener('drop', e => {
-  e.preventDefault();
-  dz.classList.remove('drag-over');
-  handleFiles(e.dataTransfer.files);
-});
-
-loadModels();
-loadChunkers();
-</script>
+  <script src="/js/upload.js"></script>
 </body>
 </html>

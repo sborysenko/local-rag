@@ -3,266 +3,87 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Local RAG — Query</title>
-  <style>
-    :root {
-      --bg: #0f1117;
-      --surface: #1a1d27;
-      --surface2: #22263a;
-      --border: #2e3248;
-      --accent: #6c63ff;
-      --accent-hover: #5a52e0;
-      --text: #e2e6f0;
-      --text-muted: #8890aa;
-      --success: #4caf7d;
-      --danger: #e05c5c;
-      --radius: 8px;
-      --font: 'Segoe UI', system-ui, sans-serif;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
-    nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; gap: 24px; height: 52px; }
-    nav a { color: var(--text-muted); text-decoration: none; font-size: 14px; padding: 4px 0; border-bottom: 2px solid transparent; }
-    nav a:hover, nav a.active { color: var(--text); border-color: var(--accent); }
-    nav .logo { color: var(--accent); font-weight: 700; font-size: 16px; margin-right: 12px; }
-    .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
-    h2 { font-size: 18px; font-weight: 600; margin-bottom: 16px; color: var(--text); }
-    .layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; }
-    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
-    .field { margin-bottom: 14px; }
-    label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
-    select, textarea, input[type=text], input[type=number] {
-      width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text);
-      border-radius: var(--radius); padding: 8px 10px; font-size: 14px; font-family: var(--font);
-    }
-    select:focus, textarea:focus { outline: none; border-color: var(--accent); }
-    select[multiple] { height: 140px; }
-    select[multiple] option { padding: 4px 6px; }
-    textarea { resize: vertical; min-height: 90px; }
-    .slider-row { display: flex; align-items: center; gap: 10px; }
-    input[type=range] { flex: 1; accent-color: var(--accent); }
-    .slider-val { min-width: 36px; text-align: right; font-size: 13px; color: var(--text); }
-    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border: none; border-radius: var(--radius); cursor: pointer; font-size: 14px; font-weight: 500; transition: background 0.15s; }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
-    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-row { display: flex; gap: 10px; margin-top: 6px; }
-    .results { display: flex; flex-direction: column; gap: 16px; }
-    .result-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
-    .result-box h3 { font-size: 14px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
-    .chunks-list { display: flex; flex-direction: column; gap: 10px; }
-    .chunk { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 12px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
-    .answer-text { font-size: 14px; line-height: 1.8; white-space: pre-wrap; }
-    .status { font-size: 13px; color: var(--text-muted); padding: 8px 0; }
-    .status.error { color: var(--danger); }
-    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .empty { color: var(--text-muted); font-size: 13px; font-style: italic; padding: 8px 0; }
-  </style>
+  <title>Local RAG – Query</title>
+  <link rel="stylesheet" href="/css/style.css"/>
 </head>
 <body>
-<nav>
-  <span class="logo">LocalRAG</span>
-  <a href="/" class="active">Query</a>
-  <a href="/upload">Upload</a>
-  <a href="/manage">Manage DBs</a>
-  <a href="/prompts">Prompts</a>
-</nav>
-<div class="container">
-  <div class="layout">
-    <div class="panel">
-      <h2>Query Settings</h2>
+  <header class="app-bar">
+    <h1>Local RAG</h1>
+    <nav>
+     <button id="themeToggle" class="md-btn">🌙</button>
+    </nav>
+  </header>
 
-      <div class="field">
-        <label>Vector DBs</label>
-        <select id="dbSelect" multiple></select>
-      </div>
+  <main class="container">
+    <div class="menu-bar">
+        <a class="md-btn" href="/prompts">Prompts & Chunks</a>
+        <a class="md-btn" href="/manage">Manage Databases</a>
+        <a class="md-btn" href="/upload">Upload Documents</a>
+     </div>
 
-      <div class="field">
-        <label>Prompts Model (Query Expansion)</label>
-        <select id="promptModel">
-          <option value="">None (no expansion)</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>LLM Model</label>
-        <select id="llmModel"></select>
-      </div>
-
-      <div class="field">
-        <label>Top-K <span id="topKVal">5</span></label>
-        <div class="slider-row">
-          <input type="range" id="topK" min="1" max="20" value="5" oninput="document.getElementById('topKVal').textContent=this.value">
+    <!-- Row 1: Vector Database + Ask -->
+    <div class="row-2">
+      <section class="card">
+        <h2>Vector Database</h2>
+        <div class="field-row">
+          <label for="dbSelect">Select DB</label>
+          <select id="dbSelect"></select>
+            <button id="addDb" class="md-btn">Add</button>
         </div>
-      </div>
-
-      <div class="field">
-        <label>Threshold <span id="threshVal">0.50</span></label>
-        <div class="slider-row">
-          <input type="range" id="threshold" min="0" max="100" value="50" oninput="document.getElementById('threshVal').textContent=(this.value/100).toFixed(2)">
+        <textarea id="metaBox" class="meta-box" readonly></textarea>
+        <div class="list-container">
+            <h4>Selected databases</h4>
+            <ul id="selected-list">
+            </ul>
         </div>
-      </div>
+      </section>
 
-      <div class="field">
-        <label>Query</label>
-        <textarea id="query" placeholder="Enter your question..."></textarea>
-      </div>
+      <section class="card">
+        <h2>Prompts</h2>
+        <div class="field-row">
+          <label for="promptModel">Prompts model</label>
+          <select id="promptModel"></select>
+        </div>
+        <div class="field-row">
+          <label for="topK">Top K</label>
+          <input type="number" id="topK" min="1" value="5"/>
+        </div>
+        <div class="field-row">
+          <label for="threshold">RAG threshold</label>
+          <input type="number" id="threshold" value="0.5"/>
+        </div>
+        <div class="field-row">
+          <label for="llmModel">LLM model</label>
+          <select id="llmModel"></select>
+        </div>
 
-      <div class="btn-row">
-        <button class="btn btn-secondary" onclick="findChunks()" id="btnChunks">Find Chunks</button>
-        <button class="btn btn-primary" onclick="runAi()" id="btnAi">Run AI</button>
-      </div>
-      <div id="status" class="status"></div>
+      <label for="userPrompt">Prompt</label>
+        <textarea id="userPrompt" rows="5" placeholder="Ask a question about the selected DB..."></textarea>
+
+        <div class="menu-bar">
+          <button id="runAiBtn" class="md-btn">Run AI</button>
+        </div>
+        <div id="status" class="status"></div>
+      </section>
     </div>
 
-    <div class="results">
-      <div class="result-box">
-        <h3>Retrieved Chunks</h3>
-        <div id="chunksOutput" class="chunks-list"><div class="empty">No chunks retrieved yet.</div></div>
-      </div>
-      <div class="result-box">
-        <h3>AI Answer</h3>
-        <div id="answerOutput" class="answer-text"><span class="empty">No answer yet.</span></div>
-      </div>
-    </div>
-  </div>
-</div>
+    <!-- Row 2: Selected Chunks + AI Response -->
+    <section class="card">
+      <h2>Selected Chunks</h2>
+      <pre id="chunksBox"></pre>
+    </section>
 
-<script>
-async function loadData() {
-  try {
-    const [dbsRes, promptRes, llmRes] = await Promise.all([
-      fetch('/api/dbs_list'),
-      fetch('/api/chunking_models'),
-      fetch('/api/llm_models')
-    ]);
-    const dbs = await dbsRes.json();
-    const dbSel = document.getElementById('dbSelect');
-    dbSel.innerHTML = '';
-    dbs.forEach(db => {
-      const opt = document.createElement('option');
-      opt.value = db.name;
-      opt.textContent = db.name + (db.meta ? ` [${db.meta.retrieverType || 'Simple'}]` : '');
-      dbSel.appendChild(opt);
-    });
+    <section class="card">
+      <h2>AI Response</h2>
+      <pre id="aiResponse"></pre>
+    </section>
+  </main>
 
-    const promptModels = await promptRes.json();
-    const promptSel = document.getElementById('promptModel');
-    promptSel.innerHTML = '<option value="">None (no expansion)</option>';
-    promptModels.forEach(m => {
-      const o = document.createElement('option');
-      o.value = m; o.textContent = m;
-      promptSel.appendChild(o);
-    });
+  <footer class="footer">
+    <span>Made with Flask + LangChain + Chroma</span>
+  </footer>
 
-    const llmModels = await llmRes.json();
-    const llmSel = document.getElementById('llmModel');
-    llmSel.innerHTML = '';
-    llmModels.forEach(m => {
-      const o = document.createElement('option');
-      o.value = m; o.textContent = m;
-      llmSel.appendChild(o);
-    });
-  } catch(e) {
-    setStatus('Failed to load data: ' + e.message, true);
-  }
-}
-
-function getSelectedDbs() {
-  return Array.from(document.getElementById('dbSelect').selectedOptions).map(o => o.value);
-}
-
-function setStatus(msg, error = false) {
-  const el = document.getElementById('status');
-  el.textContent = msg;
-  el.className = 'status' + (error ? ' error' : '');
-}
-
-function setLoading(loading) {
-  document.getElementById('btnChunks').disabled = loading;
-  document.getElementById('btnAi').disabled = loading;
-  if (loading) setStatus('Processing...');
-}
-
-async function findChunks() {
-  const dbs = getSelectedDbs();
-  const query = document.getElementById('query').value.trim();
-  if (!query) return setStatus('Please enter a query.', true);
-  if (!dbs.length) return setStatus('Please select at least one DB.', true);
-  setLoading(true);
-  try {
-    const res = await fetch('/api/find_chunks', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        dbNames: dbs, query,
-        chunkingModel: document.getElementById('promptModel').value,
-        topK: parseInt(document.getElementById('topK').value),
-        threshold: parseFloat(document.getElementById('threshold').value) / 100
-      })
-    });
-    const data = await res.json();
-    renderChunks(data.chunks || []);
-    setStatus(`Found ${(data.chunks||[]).length} chunks.`);
-  } catch(e) {
-    setStatus('Error: ' + e.message, true);
-  } finally {
-    setLoading(false);
-  }
-}
-
-async function runAi() {
-  const dbs = getSelectedDbs();
-  const query = document.getElementById('query').value.trim();
-  if (!query) return setStatus('Please enter a query.', true);
-  if (!dbs.length) return setStatus('Please select at least one DB.', true);
-  const llm = document.getElementById('llmModel').value;
-  if (!llm) return setStatus('Please select an LLM model.', true);
-  setLoading(true);
-  document.getElementById('answerOutput').innerHTML = '<div class="spinner"></div> Generating...';
-  try {
-    const res = await fetch('/api/run_ai', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        dbNames: dbs, query,
-        promptModel: document.getElementById('promptModel').value,
-        llmModel: llm,
-        topK: parseInt(document.getElementById('topK').value),
-        threshold: parseFloat(document.getElementById('threshold').value) / 100
-      })
-    });
-    const data = await res.json();
-    renderChunks(data.chunks || []);
-    document.getElementById('answerOutput').textContent = data.answer || '(no answer)';
-    setStatus(`Done. ${(data.chunks||[]).length} chunks used.`);
-  } catch(e) {
-    setStatus('Error: ' + e.message, true);
-    document.getElementById('answerOutput').innerHTML = '<span class="empty">Error occurred.</span>';
-  } finally {
-    setLoading(false);
-  }
-}
-
-function renderChunks(chunks) {
-  const el = document.getElementById('chunksOutput');
-  if (!chunks.length) {
-    el.innerHTML = '<div class="empty">No chunks found.</div>';
-    return;
-  }
-  el.innerHTML = chunks.map((c, i) =>
-    `<div class="chunk"><strong>[${i+1}]</strong> ${escHtml(c)}</div>`
-  ).join('');
-}
-
-function escHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
-
-loadData();
-</script>
+  <script src="/js/main.js"></script>
+  <script src="/js/database.js"></script>
 </body>
 </html>
