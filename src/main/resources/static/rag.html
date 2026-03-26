@@ -567,8 +567,17 @@
   const fileZone = document.getElementById('fileZone');
   const fileNameDisplay = document.getElementById('fileNameDisplay');
 
+  function loadFileIntoPreview(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => { document.getElementById('previewText').value = e.target.result; };
+    reader.readAsText(file);
+  }
+
   fileInput.addEventListener('change', () => {
-    fileNameDisplay.textContent = fileInput.files[0]?.name || '';
+    const file = fileInput.files[0];
+    fileNameDisplay.textContent = file?.name || '';
+    loadFileIntoPreview(file);
   });
   fileZone.addEventListener('dragover', e => { e.preventDefault(); fileZone.classList.add('dragover'); });
   fileZone.addEventListener('dragleave', () => fileZone.classList.remove('dragover'));
@@ -578,6 +587,7 @@
     if (e.dataTransfer.files.length) {
       fileInput.files = e.dataTransfer.files;
       fileNameDisplay.textContent = e.dataTransfer.files[0].name;
+      loadFileIntoPreview(e.dataTransfer.files[0]);
     }
   });
 
