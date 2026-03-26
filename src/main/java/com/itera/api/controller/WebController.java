@@ -7,12 +7,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class WebController {
 
     @GetMapping("/")
-    public String index() {
-        return "forward:/index.html";
-    }
+    public String index() { return "forward:/index.html"; }
 
-    @GetMapping("/rag")
-    public String rag() {
-        return "forward:/rag.html";
-    }
+    @GetMapping("/upload")
+    public String upload() { return "forward:/upload.html"; }
+
+    @GetMapping("/manage")
+    public String manage() { return "forward:/manage.html"; }
+
+    @GetMapping("/prompts")
+    public String prompts() { return "forward:/prompts.html"; }
 }

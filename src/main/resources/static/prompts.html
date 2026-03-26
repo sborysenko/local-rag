@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Local RAG — Prompts</title>
+  <style>
+    :root {
+      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3248;
+      --accent: #6c63ff; --accent-hover: #5a52e0; --text: #e2e6f0; --text-muted: #8890aa;
+      --success: #4caf7d; --danger: #e05c5c; --radius: 8px; --font: 'Segoe UI', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+    nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; gap: 24px; height: 52px; }
+    nav a { color: var(--text-muted); text-decoration: none; font-size: 14px; padding: 4px 0; border-bottom: 2px solid transparent; }
+    nav a:hover, nav a.active { color: var(--text); border-color: var(--accent); }
+    nav .logo { color: var(--accent); font-weight: 700; font-size: 16px; margin-right: 12px; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    h2 { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+    .layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    select, textarea, input[type=number] {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+      border-radius: var(--radius); padding: 8px 10px; font-size: 14px; font-family: var(--font);
+    }
+    select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    select[multiple] { height: 120px; }
+    textarea { resize: vertical; min-height: 90px; }
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    input[type=range] { flex: 1; accent-color: var(--accent); }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border: none; border-radius: var(--radius); cursor: pointer; font-size: 14px; font-weight: 500; transition: background 0.15s; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-row { display: flex; gap: 10px; margin-top: 6px; }
+    .results { display: flex; flex-direction: column; gap: 16px; }
+    .result-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .result-box h3 { font-size: 14px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+    .prompts-list { display: flex; flex-direction: column; gap: 8px; }
+    .prompt-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; font-size: 13px; line-height: 1.5; cursor: pointer; transition: border-color 0.15s; }
+    .prompt-item:hover { border-color: var(--accent); }
+    .prompt-item .num { color: var(--accent); font-weight: 600; margin-right: 8px; }
+    .chunks-list { display: flex; flex-direction: column; gap: 10px; }
+    .chunk { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 12px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+    .status { font-size: 13px; color: var(--text-muted); padding: 8px 0; }
+    .status.error { color: var(--danger); }
+    .empty { color: var(--text-muted); font-size: 13px; font-style: italic; }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<nav>
+  <span class="logo">LocalRAG</span>
+  <a href="/">Query</a>
+  <a href="/upload">Upload</a>
+  <a href="/manage">Manage DBs</a>
+  <a href="/prompts" class="active">Prompts</a>
+</nav>
+<div class="container">
+  <div class="layout">
+    <div class="panel">
+      <h2>Prompt Engineering</h2>
+
+      <div class="field">
+        <label>Vector DBs</label>
+        <select id="dbSelect" multiple></select>
+      </div>
+
+      <div class="field">
+        <label>Chunking Model</label>
+        <select id="chunkingModel">
+          <option value="">None</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Top-K <span id="topKVal">5</span></label>
+        <div class="slider-row">
+          <input type="range" id="topK" min="1" max="20" value="5" oninput="document.getElementById('topKVal').textContent=this.value">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Threshold <span id="threshVal">0.50</span></label>
+        <div class="slider-row">
+          <input type="range" id="threshold" min="0" max="100" value="50" oninput="document.getElementById('threshVal').textContent=(this.value/100).toFixed(2)">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Query</label>
+        <textarea id="query" placeholder="Enter your question..."></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="findPrompts()" id="btnPrompts">Find Prompts</button>
+        <button class="btn btn-primary" onclick="findChunks()" id="btnChunks">Find Chunks</button>
+      </div>
+      <div id="status" class="status"></div>
+    </div>
+
+    <div class="results">
+      <div class="result-box">
+        <h3>Query Variants (click to copy)</h3>
+        <div id="promptsOutput" class="prompts-list"><div class="empty">No variants generated yet.</div></div>
+      </div>
+      <div class="result-box">
+        <h3>Retrieved Chunks</h3>
+        <div id="chunksOutput" class="chunks-list"><div class="empty">No chunks retrieved yet.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+async function loadData() {
+  try {
+    const [dbsRes, modelsRes] = await Promise.all([
+      fetch('/api/dbs_list'),
+      fetch('/api/chunking_models')
+    ]);
+    const dbs = await dbsRes.json();
+    const sel = document.getElementById('dbSelect');
+    sel.innerHTML = dbs.map(db =>
+      `<option value="${esc(db.name)}">${esc(db.name)}</option>`
+    ).join('');
+
+    const models = await modelsRes.json();
+    const mSel = document.getElementById('chunkingModel');
+    mSel.innerHTML = '<option value="">None</option>' + models.map(m =>
+      `<option value="${esc(m)}">${esc(m)}</option>`
+    ).join('');
+  } catch(e) {
+    setStatus('Error loading data: ' + e.message, true);
+  }
+}
+
+function getSelectedDbs() {
+  return Array.from(document.getElementById('dbSelect').selectedOptions).map(o => o.value);
+}
+
+function setStatus(msg, error = false) {
+  const el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = 'status' + (error ? ' error' : '');
+}
+
+function setLoading(v) {
+  document.getElementById('btnPrompts').disabled = v;
+  document.getElementById('btnChunks').disabled = v;
+}
+
+async function findPrompts() {
+  const query = document.getElementById('query').value.trim();
+  if (!query) return setStatus('Please enter a query.', true);
+  const model = document.getElementById('chunkingModel').value;
+  setLoading(true);
+  setStatus('Generating query variants...');
+  try {
+    const res = await fetch('/api/find_prompts', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ query, chunkingModel: model })
+    });
+    const data = await res.json();
+    renderPrompts(data.prompts || []);
+    setStatus(`Generated ${(data.prompts||[]).length} variants.`);
+  } catch(e) {
+    setStatus('Error: ' + e.message, true);
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function findChunks() {
+  const query = document.getElementById('query').value.trim();
+  const dbs = getSelectedDbs();
+  if (!query) return setStatus('Please enter a query.', true);
+  if (!dbs.length) return setStatus('Please select at least one DB.', true);
+  setLoading(true);
+  setStatus('Finding chunks...');
+  try {
+    const res = await fetch('/api/find_chunks', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        dbNames: dbs, query,
+        chunkingModel: document.getElementById('chunkingModel').value,
+        topK: parseInt(document.getElementById('topK').value),
+        threshold: parseFloat(document.getElementById('threshold').value) / 100
+      })
+    });
+    const data = await res.json();
+    renderChunks(data.chunks || []);
+    if (data.prompts && data.prompts.length) renderPrompts(data.prompts);
+    setStatus(`Found ${(data.chunks||[]).length} chunks.`);
+  } catch(e) {
+    setStatus('Error: ' + e.message, true);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function renderPrompts(prompts) {
+  const el = document.getElementById('promptsOutput');
+  if (!prompts.length) { el.innerHTML = '<div class="empty">No variants generated.</div>'; return; }
+  el.innerHTML = prompts.map((p, i) =>
+    `<div class="prompt-item" onclick="copyText('${escAttr(p)}')">
+       <span class="num">${i+1}.</span>${esc(p)}
+     </div>`
+  ).join('');
+}
+
+function renderChunks(chunks) {
+  const el = document.getElementById('chunksOutput');
+  if (!chunks.length) { el.innerHTML = '<div class="empty">No chunks found.</div>'; return; }
+  el.innerHTML = chunks.map((c, i) =>
+    `<div class="chunk"><strong>[${i+1}]</strong> ${esc(c)}</div>`
+  ).join('');
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => setStatus('Copied to clipboard.'));
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escAttr(s) {
+  return String(s).replace(/'/g,"\\'").replace(/"/g,'&quot;');
+}
+
+loadData();
+</script>
+</body>
+</html>

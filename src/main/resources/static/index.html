@@ -1,364 +1,268 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"/>
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>local-rag · Chat</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Figtree:ital,wght@0,400;0,500;0,600;1,400&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet"/>
+  <title>Local RAG — Query</title>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
     :root {
-      --bg:          #080a10;
-      --surface:     #0e1118;
-      --elevated:    #141926;
-      --border:      #1c2236;
-      --accent:      #06d6a0;
-      --accent-dim:  rgba(6, 214, 160, 0.10);
-      --text:        #dde1f0;
-      --muted:       #566070;
-      --danger:      #e05c6a;
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3248;
+      --accent: #6c63ff;
+      --accent-hover: #5a52e0;
+      --text: #e2e6f0;
+      --text-muted: #8890aa;
+      --success: #4caf7d;
+      --danger: #e05c5c;
+      --radius: 8px;
+      --font: 'Segoe UI', system-ui, sans-serif;
     }
-
-    html, body {
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Figtree', sans-serif;
-      font-size: 15px;
-      line-height: 1.6;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+    nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; gap: 24px; height: 52px; }
+    nav a { color: var(--text-muted); text-decoration: none; font-size: 14px; padding: 4px 0; border-bottom: 2px solid transparent; }
+    nav a:hover, nav a.active { color: var(--text); border-color: var(--accent); }
+    nav .logo { color: var(--accent); font-weight: 700; font-size: 16px; margin-right: 12px; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    h2 { font-size: 18px; font-weight: 600; margin-bottom: 16px; color: var(--text); }
+    .layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    select, textarea, input[type=text], input[type=number] {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+      border-radius: var(--radius); padding: 8px 10px; font-size: 14px; font-family: var(--font);
     }
-
-    .app { display: flex; flex-direction: column; height: 100vh; }
-
-    /* ── Header ── */
-    header {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      padding: 0 1.5rem;
-      height: 56px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-    .logo {
-      font-family: 'Syne', sans-serif;
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: var(--accent);
-      letter-spacing: -0.03em;
-      text-decoration: none;
-      white-space: nowrap;
-    }
-    .logo span { color: var(--muted); font-weight: 700; }
-    .nav-link {
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 0.85rem;
-      font-weight: 500;
-      padding: 0.3rem 0.7rem;
-      border-radius: 6px;
-      transition: color 0.15s, background 0.15s;
-    }
-    .nav-link:hover { color: var(--text); background: var(--elevated); }
-    .nav-link.active { color: var(--accent); background: var(--accent-dim); }
-    .header-spacer { flex: 1; }
-    .model-wrap {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      background: var(--elevated);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.3rem 0.7rem;
-    }
-    .model-label {
-      font-size: 0.75rem;
-      color: var(--muted);
-      white-space: nowrap;
-      font-family: 'Fira Code', monospace;
-    }
-    #modelSelect {
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-family: 'Figtree', sans-serif;
-      font-size: 0.85rem;
-      cursor: pointer;
-      outline: none;
-      max-width: 220px;
-    }
-    #modelSelect option { background: var(--elevated); }
-
-    /* ── Main ── */
-    .main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      padding: 1.5rem;
-      max-width: 860px;
-      width: 100%;
-      margin: 0 auto;
-      overflow: hidden;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-      flex: 1;
-      min-height: 0;
-    }
-
-    .field-label {
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      font-family: 'Fira Code', monospace;
-      color: var(--muted);
-    }
-    .field-label.accent { color: var(--accent); }
-
-    textarea {
-      flex: 1;
-      width: 100%;
-      background: var(--elevated);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      font-family: 'Figtree', sans-serif;
-      font-size: 0.95rem;
-      padding: 0.8rem 1rem;
-      resize: none;
-      outline: none;
-      line-height: 1.6;
-      transition: border-color 0.2s;
-    }
-    textarea:focus { border-color: var(--accent); }
-    textarea::placeholder { color: var(--muted); }
-    textarea:read-only { color: var(--text); cursor: default; }
-    textarea:read-only:focus { border-color: var(--border); }
-
-    #answerArea {
-      background: var(--surface);
-      border-color: var(--border);
-    }
-
-    /* ── Actions ── */
-    .actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.6rem;
-      flex-shrink: 0;
-    }
-
-    button {
-      background: var(--accent);
-      color: var(--bg);
-      border: none;
-      border-radius: 10px;
-      padding: 0.6rem 1.4rem;
-      font-family: 'Figtree', sans-serif;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: opacity 0.15s, transform 0.1s;
-      white-space: nowrap;
-    }
-    button:hover { opacity: 0.88; }
-    button:active { transform: scale(0.97); }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
-
-    /* ── Sources ── */
-    .sources-wrap { flex-shrink: 0; }
-    .sources-toggle {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-family: 'Figtree', sans-serif;
-      font-size: 0.78rem;
-      padding: 0.3rem 0.7rem;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: border-color 0.15s, color 0.15s;
-    }
-    .sources-toggle:hover { border-color: var(--accent); color: var(--accent); opacity: 1; transform: none; }
-    .sources-toggle .arrow { transition: transform 0.2s; display: inline-block; }
-    .sources-toggle.open .arrow { transform: rotate(90deg); }
-
-    .sources-panel {
-      display: none;
-      margin-top: 0.5rem;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
-    }
-    .sources-panel.open { display: block; }
-    .source-item {
-      padding: 0.6rem 0.8rem;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.82rem;
-    }
-    .source-item:last-child { border-bottom: none; }
-    .source-name {
-      font-family: 'Fira Code', monospace;
-      font-size: 0.75rem;
-      color: var(--accent);
-      margin-bottom: 0.25rem;
-    }
-    .source-excerpt { color: var(--muted); line-height: 1.5; }
-
-    /* ── Dot loader ── */
-    .dot-loader { display: inline-flex; gap: 4px; align-items: center; }
-    .dot-loader span {
-      width: 6px; height: 6px; border-radius: 50%;
-      background: var(--accent);
-      animation: pulse 1.2s infinite ease-in-out;
-    }
-    .dot-loader span:nth-child(2) { animation-delay: 0.2s; }
-    .dot-loader span:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes pulse { 0%,80%,100%{transform:scale(0.6);opacity:0.4} 40%{transform:scale(1);opacity:1} }
+    select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    select[multiple] { height: 140px; }
+    select[multiple] option { padding: 4px 6px; }
+    textarea { resize: vertical; min-height: 90px; }
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    input[type=range] { flex: 1; accent-color: var(--accent); }
+    .slider-val { min-width: 36px; text-align: right; font-size: 13px; color: var(--text); }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border: none; border-radius: var(--radius); cursor: pointer; font-size: 14px; font-weight: 500; transition: background 0.15s; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-row { display: flex; gap: 10px; margin-top: 6px; }
+    .results { display: flex; flex-direction: column; gap: 16px; }
+    .result-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .result-box h3 { font-size: 14px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+    .chunks-list { display: flex; flex-direction: column; gap: 10px; }
+    .chunk { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 12px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+    .answer-text { font-size: 14px; line-height: 1.8; white-space: pre-wrap; }
+    .status { font-size: 13px; color: var(--text-muted); padding: 8px 0; }
+    .status.error { color: var(--danger); }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty { color: var(--text-muted); font-size: 13px; font-style: italic; padding: 8px 0; }
   </style>
 </head>
 <body>
-<div class="app">
-  <!-- Header -->
-  <header>
-    <a class="logo" href="/">local<span>·rag</span></a>
-    <a class="nav-link active" href="/">Chat</a>
-    <a class="nav-link" href="/rag">Manage RAG</a>
-    <div class="header-spacer"></div>
-    <div class="model-wrap">
-      <span class="model-label">model:</span>
-      <select id="modelSelect"><option value="">Loading…</option></select>
-    </div>
-  </header>
+<nav>
+  <span class="logo">LocalRAG</span>
+  <a href="/" class="active">Query</a>
+  <a href="/upload">Upload</a>
+  <a href="/manage">Manage DBs</a>
+  <a href="/prompts">Prompts</a>
+</nav>
+<div class="container">
+  <div class="layout">
+    <div class="panel">
+      <h2>Query Settings</h2>
 
-  <!-- Main content -->
-  <div class="main">
-    <!-- Question -->
-    <div class="field">
-      <span class="field-label">Your question</span>
-      <textarea
-        id="questionInput"
-        placeholder="Ask a question…"
-        autocomplete="off"
-      ></textarea>
+      <div class="field">
+        <label>Vector DBs</label>
+        <select id="dbSelect" multiple></select>
+      </div>
+
+      <div class="field">
+        <label>Prompts Model (Query Expansion)</label>
+        <select id="promptModel">
+          <option value="">None (no expansion)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>LLM Model</label>
+        <select id="llmModel"></select>
+      </div>
+
+      <div class="field">
+        <label>Top-K <span id="topKVal">5</span></label>
+        <div class="slider-row">
+          <input type="range" id="topK" min="1" max="20" value="5" oninput="document.getElementById('topKVal').textContent=this.value">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Threshold <span id="threshVal">0.50</span></label>
+        <div class="slider-row">
+          <input type="range" id="threshold" min="0" max="100" value="50" oninput="document.getElementById('threshVal').textContent=(this.value/100).toFixed(2)">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Query</label>
+        <textarea id="query" placeholder="Enter your question..."></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="findChunks()" id="btnChunks">Find Chunks</button>
+        <button class="btn btn-primary" onclick="runAi()" id="btnAi">Run AI</button>
+      </div>
+      <div id="status" class="status"></div>
     </div>
 
-    <!-- Send button -->
-    <div class="actions">
-      <button id="sendBtn">Send</button>
-    </div>
-
-    <!-- Answer -->
-    <div class="field">
-      <span class="field-label accent">Answer</span>
-      <textarea id="answerArea" readonly placeholder="Answer will appear here…"></textarea>
-    </div>
-
-    <!-- Sources -->
-    <div class="sources-wrap" id="sourcesWrap" style="display:none">
-      <button class="sources-toggle" id="sourcesToggle">
-        <span class="arrow">›</span> <span id="sourcesCount"></span>
-      </button>
-      <div class="sources-panel" id="sourcesPanel"></div>
+    <div class="results">
+      <div class="result-box">
+        <h3>Retrieved Chunks</h3>
+        <div id="chunksOutput" class="chunks-list"><div class="empty">No chunks retrieved yet.</div></div>
+      </div>
+      <div class="result-box">
+        <h3>AI Answer</h3>
+        <div id="answerOutput" class="answer-text"><span class="empty">No answer yet.</span></div>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
-  const questionInput = document.getElementById('questionInput');
-  const answerArea    = document.getElementById('answerArea');
-  const sendBtn       = document.getElementById('sendBtn');
-  const modelSelect   = document.getElementById('modelSelect');
-  const sourcesWrap   = document.getElementById('sourcesWrap');
-  const sourcesToggle = document.getElementById('sourcesToggle');
-  const sourcesPanel  = document.getElementById('sourcesPanel');
-  const sourcesCount  = document.getElementById('sourcesCount');
+async function loadData() {
+  try {
+    const [dbsRes, promptRes, llmRes] = await Promise.all([
+      fetch('/api/dbs_list'),
+      fetch('/api/chunking_models'),
+      fetch('/api/llm_models')
+    ]);
+    const dbs = await dbsRes.json();
+    const dbSel = document.getElementById('dbSelect');
+    dbSel.innerHTML = '';
+    dbs.forEach(db => {
+      const opt = document.createElement('option');
+      opt.value = db.name;
+      opt.textContent = db.name + (db.meta ? ` [${db.meta.retrieverType || 'Simple'}]` : '');
+      dbSel.appendChild(opt);
+    });
 
-  // Load models
-  fetch('/api/models')
-    .then(r => r.json())
-    .then(models => {
-      modelSelect.innerHTML = models.map(m =>
-        `<option value="${m.code}">${m.modelName.split('/').pop()} · ${m.inferenceProvider}</option>`
-      ).join('');
-    })
-    .catch(() => { modelSelect.innerHTML = '<option value="">default</option>'; });
+    const promptModels = await promptRes.json();
+    const promptSel = document.getElementById('promptModel');
+    promptSel.innerHTML = '<option value="">None (no expansion)</option>';
+    promptModels.forEach(m => {
+      const o = document.createElement('option');
+      o.value = m; o.textContent = m;
+      promptSel.appendChild(o);
+    });
 
-  // Send on Ctrl+Enter / Cmd+Enter
-  questionInput.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); }
-  });
-  sendBtn.addEventListener('click', send);
+    const llmModels = await llmRes.json();
+    const llmSel = document.getElementById('llmModel');
+    llmSel.innerHTML = '';
+    llmModels.forEach(m => {
+      const o = document.createElement('option');
+      o.value = m; o.textContent = m;
+      llmSel.appendChild(o);
+    });
+  } catch(e) {
+    setStatus('Failed to load data: ' + e.message, true);
+  }
+}
 
-  sourcesToggle.addEventListener('click', () => {
-    sourcesToggle.classList.toggle('open');
-    sourcesPanel.classList.toggle('open');
-  });
+function getSelectedDbs() {
+  return Array.from(document.getElementById('dbSelect').selectedOptions).map(o => o.value);
+}
 
-  function send() {
-    const question = questionInput.value.trim();
-    if (!question) return;
+function setStatus(msg, error = false) {
+  const el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = 'status' + (error ? ' error' : '');
+}
 
-    sendBtn.disabled = true;
-    answerArea.value = '';
-    sourcesWrap.style.display = 'none';
-    sourcesPanel.classList.remove('open');
-    sourcesToggle.classList.remove('open');
+function setLoading(loading) {
+  document.getElementById('btnChunks').disabled = loading;
+  document.getElementById('btnAi').disabled = loading;
+  if (loading) setStatus('Processing...');
+}
 
-    // Show loading indicator in answer area
-    answerArea.placeholder = '…';
-
-    const modelCode = modelSelect.value || null;
-
-    fetch('/api/chat', {
+async function findChunks() {
+  const dbs = getSelectedDbs();
+  const query = document.getElementById('query').value.trim();
+  if (!query) return setStatus('Please enter a query.', true);
+  if (!dbs.length) return setStatus('Please select at least one DB.', true);
+  setLoading(true);
+  try {
+    const res = await fetch('/api/find_chunks', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, modelCode })
-    })
-    .then(r => {
-      if (!r.ok) return r.json().then(e => { throw new Error(e.detail || 'Request failed'); });
-      return r.json();
-    })
-    .then(data => {
-      answerArea.placeholder = 'Answer will appear here…';
-      answerArea.value = data.answer || '';
-
-      const sources = data.sources || [];
-      if (sources.length > 0) {
-        sourcesCount.textContent = `${sources.length} source${sources.length > 1 ? 's' : ''}`;
-        sourcesPanel.innerHTML = sources.map(s => `
-          <div class="source-item">
-            <div class="source-name">${escHtml(s.chunkName || s.documentName)}</div>
-            <div class="source-excerpt">${escHtml(s.excerpt)}</div>
-          </div>
-        `).join('');
-        sourcesWrap.style.display = 'block';
-      }
-    })
-    .catch(err => {
-      answerArea.placeholder = 'Answer will appear here…';
-      answerArea.value = '⚠ ' + err.message;
-    })
-    .finally(() => { sendBtn.disabled = false; });
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        dbNames: dbs, query,
+        chunkingModel: document.getElementById('promptModel').value,
+        topK: parseInt(document.getElementById('topK').value),
+        threshold: parseFloat(document.getElementById('threshold').value) / 100
+      })
+    });
+    const data = await res.json();
+    renderChunks(data.chunks || []);
+    setStatus(`Found ${(data.chunks||[]).length} chunks.`);
+  } catch(e) {
+    setStatus('Error: ' + e.message, true);
+  } finally {
+    setLoading(false);
   }
+}
 
-  function escHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+async function runAi() {
+  const dbs = getSelectedDbs();
+  const query = document.getElementById('query').value.trim();
+  if (!query) return setStatus('Please enter a query.', true);
+  if (!dbs.length) return setStatus('Please select at least one DB.', true);
+  const llm = document.getElementById('llmModel').value;
+  if (!llm) return setStatus('Please select an LLM model.', true);
+  setLoading(true);
+  document.getElementById('answerOutput').innerHTML = '<div class="spinner"></div> Generating...';
+  try {
+    const res = await fetch('/api/run_ai', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        dbNames: dbs, query,
+        promptModel: document.getElementById('promptModel').value,
+        llmModel: llm,
+        topK: parseInt(document.getElementById('topK').value),
+        threshold: parseFloat(document.getElementById('threshold').value) / 100
+      })
+    });
+    const data = await res.json();
+    renderChunks(data.chunks || []);
+    document.getElementById('answerOutput').textContent = data.answer || '(no answer)';
+    setStatus(`Done. ${(data.chunks||[]).length} chunks used.`);
+  } catch(e) {
+    setStatus('Error: ' + e.message, true);
+    document.getElementById('answerOutput').innerHTML = '<span class="empty">Error occurred.</span>';
+  } finally {
+    setLoading(false);
   }
+}
+
+function renderChunks(chunks) {
+  const el = document.getElementById('chunksOutput');
+  if (!chunks.length) {
+    el.innerHTML = '<div class="empty">No chunks found.</div>';
+    return;
+  }
+  el.innerHTML = chunks.map((c, i) =>
+    `<div class="chunk"><strong>[${i+1}]</strong> ${escHtml(c)}</div>`
+  ).join('');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+loadData();
 </script>
 </body>
 </html>

@@ -1,16 +1,14 @@
 package com.itera.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
 
-@ConfigurationProperties("rag")
+@ConfigurationProperties("app")
 public record AppProperties(
-        VectorStore vectorStore,
-        DocumentRegistry documentRegistry,
-        Splitter splitter,
-        Retriever retriever
-) {
-    public record VectorStore(String filePath) {}
-    public record DocumentRegistry(String filePath) {}
-    public record Splitter(int chunkSize, int chunkOverlap) {}
-    public record Retriever(int topK) {}
-}
+        @DefaultValue("./database") String databaseRoot,
+        @DefaultValue("./uploads") String uploadRoot,
+        @DefaultValue("http://localhost:11434") String ollamaBaseUrl,
+        @DefaultValue("changeme") String huggingfaceApiKey,
+        @DefaultValue("changeme") String openaiApiKey,
+        @DefaultValue("https://api.openai.com/v1") String openaiBaseUrl
+) {}

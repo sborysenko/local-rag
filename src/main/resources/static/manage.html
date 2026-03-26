@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Local RAG — Manage DBs</title>
+  <style>
+    :root {
+      --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3248;
+      --accent: #6c63ff; --accent-hover: #5a52e0; --text: #e2e6f0; --text-muted: #8890aa;
+      --success: #4caf7d; --danger: #e05c5c; --radius: 8px; --font: 'Segoe UI', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+    nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; gap: 24px; height: 52px; }
+    nav a { color: var(--text-muted); text-decoration: none; font-size: 14px; padding: 4px 0; border-bottom: 2px solid transparent; }
+    nav a:hover, nav a.active { color: var(--text); border-color: var(--accent); }
+    nav .logo { color: var(--accent); font-weight: 700; font-size: 16px; margin-right: 12px; }
+    .container { max-width: 960px; margin: 0 auto; padding: 24px; }
+    h2 { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: none; border-radius: var(--radius); cursor: pointer; font-size: 13px; font-weight: 500; transition: background 0.15s; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .db-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+    .db-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    .db-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .db-name { font-size: 16px; font-weight: 600; color: var(--text); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; background: var(--accent); color: #fff; margin-left: 8px; vertical-align: middle; }
+    .badge.hybrid { background: #e07c3e; }
+    .meta-table { font-size: 12px; color: var(--text-muted); }
+    .meta-table td { padding: 2px 0; }
+    .meta-table td:first-child { min-width: 130px; color: var(--text-muted); }
+    .meta-table td:last-child { color: var(--text); }
+    .docs-list { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+    .docs-list-title { font-size: 11px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px; margin-bottom: 6px; }
+    .doc-item { font-size: 12px; color: var(--text-muted); padding: 3px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+    .doc-item span { color: var(--text); }
+    .status { font-size: 13px; padding: 10px 0; }
+    .status.error { color: var(--danger); }
+    .status.ok { color: var(--success); }
+    .empty { color: var(--text-muted); font-size: 14px; padding: 40px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+    .confirm-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+    .confirm-overlay.show { display: flex; }
+    .confirm-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; max-width: 360px; width: 90%; }
+    .confirm-box h3 { margin-bottom: 12px; }
+    .confirm-box p { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; }
+    .confirm-btns { display: flex; gap: 10px; justify-content: flex-end; }
+  </style>
+</head>
+<body>
+<nav>
+  <span class="logo">LocalRAG</span>
+  <a href="/">Query</a>
+  <a href="/upload">Upload</a>
+  <a href="/manage" class="active">Manage DBs</a>
+  <a href="/prompts">Prompts</a>
+</nav>
+<div class="container">
+  <div class="toolbar">
+    <h2>Vector Databases</h2>
+    <button class="btn btn-secondary" onclick="loadDbs()">Refresh</button>
+  </div>
+  <div id="status" class="status"></div>
+  <div id="dbGrid" class="db-grid"></div>
+</div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <h3>Delete Database</h3>
+    <p id="confirmMsg"></p>
+    <div class="confirm-btns">
+      <button class="btn btn-secondary" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-danger" id="confirmOkBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let pendingDelete = null;
+
+async function loadDbs() {
+  try {
+    const res = await fetch('/api/dbs_list');
+    const dbs = await res.json();
+    renderDbs(dbs);
+  } catch(e) {
+    document.getElementById('status').textContent = 'Error loading DBs: ' + e.message;
+    document.getElementById('status').className = 'status error';
+  }
+}
+
+function renderDbs(dbs) {
+  const grid = document.getElementById('dbGrid');
+  if (!dbs.length) {
+    grid.innerHTML = '<div class="empty">No vector databases yet. <a href="/upload" style="color:var(--accent)">Upload documents</a> to create one.</div>';
+    return;
+  }
+  grid.innerHTML = dbs.map(db => {
+    const m = db.meta || {};
+    const isHybrid = (m.retrieverType || 'Simple') === 'Hybrid';
+    const docs = m.documents || [];
+    const docsHtml = docs.length ? `
+      <div class="docs-list">
+        <div class="docs-list-title">Documents (${docs.length})</div>
+        ${docs.map(d => `
+          <div class="doc-item">
+            <span>${esc(d.documentName || d.fileName || '?')}</span>
+            <span style="color:var(--text-muted)">${esc(d.chunker||'')} / ${esc(d.chunkSize||'')} chars</span>
+          </div>`).join('')}
+      </div>` : '';
+    return `
+      <div class="db-card">
+        <div class="db-card-header">
+          <div>
+            <span class="db-name">${esc(db.name)}</span>
+            <span class="badge ${isHybrid ? 'hybrid' : ''}">${isHybrid ? 'Hybrid' : 'Simple'}</span>
+          </div>
+          <button class="btn btn-danger" onclick="confirmDelete('${esc(db.name)}')">Delete</button>
+        </div>
+        <table class="meta-table">
+          <tr><td>Engine</td><td>${esc(m.embeddingsEngine || '-')}</td></tr>
+          <tr><td>Model</td><td>${esc(m.embeddingsModel || '-')}</td></tr>
+          ${isHybrid ? `<tr><td>Alpha</td><td>${m.alpha ?? 0.5}</td></tr>` : ''}
+        </table>
+        ${docsHtml}
+      </div>`;
+  }).join('');
+}
+
+function confirmDelete(dbName) {
+  pendingDelete = dbName;
+  document.getElementById('confirmMsg').textContent = `Are you sure you want to delete "${dbName}"? This cannot be undone.`;
+  document.getElementById('confirmOverlay').classList.add('show');
+  document.getElementById('confirmOkBtn').onclick = () => deleteDb(dbName);
+}
+
+function closeConfirm() {
+  document.getElementById('confirmOverlay').classList.remove('show');
+  pendingDelete = null;
+}
+
+async function deleteDb(dbName) {
+  closeConfirm();
+  try {
+    const res = await fetch('/api/remove_db/' + encodeURIComponent(dbName), { method: 'DELETE' });
+    if (res.ok) {
+      const st = document.getElementById('status');
+      st.textContent = `Database "${dbName}" deleted.`;
+      st.className = 'status ok';
+      loadDbs();
+    } else {
+      throw new Error('HTTP ' + res.status);
+    }
+  } catch(e) {
+    const st = document.getElementById('status');
+    st.textContent = 'Delete failed: ' + e.message;
+    st.className = 'status error';
+  }
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+loadDbs();
+</script>
+</body>
+</html>

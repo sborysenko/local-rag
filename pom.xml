@@ -35,10 +35,6 @@
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
         <dependency>
@@ -46,12 +42,17 @@
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
-        <!-- SpringAI: OpenAI-compatible client pointed at HuggingFace endpoint -->
+        <!-- Spring AI: OpenAI-compatible client (also used for HuggingFace) -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-model-openai</artifactId>
         </dependency>
-        <!-- SimpleVectorStore, VectorStore interface, SearchRequest -->
+        <!-- Spring AI: Ollama client -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-ollama</artifactId>
+        </dependency>
+        <!-- SimpleVectorStore -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-vector-store</artifactId>
@@ -72,5 +73,4 @@
             </plugin>
         </plugins>
     </build>
-
 </project>
